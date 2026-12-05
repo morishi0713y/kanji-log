@@ -1,0 +1,94 @@
+// ここにチャットの処理を書こう
+// Firestore を使うための関数を読み込む
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp,
+  onSnapshot, // 🔽 追加
+  query, // 🔽 追加
+  orderBy, // 🔽 追加
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+// データベースとやりとりするための db
+const db = getFirestore();
+
+// 入力された name と text を Firestore に送る関数
+function sendMessage() {
+  const postData = {
+    name: $("#name").val(),
+    content: $("#content").val(),
+    minutes: Number($("#minutes").val()),
+    note: $("#note").val(),
+    time: serverTimestamp(),
+  };
+  addDoc(collection(db, "logs"), postData);
+  $("#content").val("");
+  $("#minutes").val("");
+  $("#note").val("");
+}
+
+// send ボタンをクリックしたとき
+$("#send").on("click", function () {
+  sendMessage();
+});
+
+// Firestore のデータを入れると、「配列の中にオブジェクト」が出てくる関数
+function chatDocuments(docs) {
+  const messages = [];
+  for (let i = 0; i < docs.length; i++) {
+    const data = docs[i].data();
+      messages.push({
+       name: data.name,
+       content: data.content,
+       minutes: data.minutes,
+       note: data.note,
+       time: data.time,
+      });
+  }
+  return messages;
+}
+
+// メッセージの配列を入れると、<li> タグの配列が出てくる関数
+function chatElements(messages) {
+  const elements = [];
+  for (let i = 0; i < messages.length; i++) {
+    elements.push(`
+      <li>
+        <p class="info">${messages[i].name}（${formatTime(messages[i].time)}）</p>
+        <p>${messages[i].content}（${messages[i].minutes}分）</p>
+        <p>${messages[i].note}</p>
+      </li>
+    `);
+  }
+  return elements;
+}
+
+// 記録の配列を入れると、学習時間の合計（分）が出てくる関数
+function totalMinutes(messages) {
+  let total = 0;
+  for (let i = 0; i < messages.length; i++) {
+    total = total + messages[i].minutes;
+  }
+  return total;
+}
+
+// 🔽 追加：time の新しい順に並べて取得する
+const q = query(collection(db, "logs"), orderBy("time", "desc"));
+
+onSnapshot(q, function (querySnapshot) {
+  // ① 届いたデータを「配列の中にオブジェクト」の形にする
+  const messages = chatDocuments(querySnapshot.docs);
+  console.log(messages);
+
+  // ② 1 件ずつ <li> タグにする
+  const elements = chatElements(messages);
+
+  // ③ 画面に出す
+  $("#output").html(elements);
+
+  // ④ 合計学習時間と件数を表示する
+  $("#total").text(totalMinutes(messages));
+  $("#count").text(messages.length);
+});
+
