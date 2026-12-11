@@ -10,6 +10,42 @@ import {
   orderBy, // 🔽 追加
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
+// Google ログインを使うための関数を読み込む
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const auth = getAuth();
+
+// ログインボタン
+$("#login").on("click", function () {
+  signInWithPopup(auth, new GoogleAuthProvider());
+});
+
+// ログアウトボタン
+$("#logout").on("click", function () {
+  signOut(auth);
+});
+
+// ログイン状態が変わったとき
+onAuthStateChanged(auth, function (user) {
+  if (user) {
+    $("#user").text(`${user.displayName} さん`);
+    $("#name").val(user.displayName);
+    $("#login").hide();
+    $("#logout").show();
+  } else {
+    $("#user").text("");
+    $("#name").val("");
+    $("#login").show();
+    $("#logout").hide();
+  }
+});
+
 // データベースとやりとりするための db
 const db = getFirestore();
 
@@ -21,6 +57,7 @@ function sendMessage() {
     minutes: Number($("#minutes").val()),
     note: $("#note").val(),
     time: serverTimestamp(),
+    uid: auth.currentUser ? auth.currentUser.uid : "",
   };
   addDoc(collection(db, "kanji_logs"), postData);
   $("#content").val("");
