@@ -45,6 +45,7 @@ onAuthStateChanged(auth, function (user) {
     $("#logout").hide();
   }
   showMyKanji();
+  showMyRecords();
 });
 
 // データベースとやりとりするための db
@@ -55,15 +56,11 @@ function sendMessage() {
   const postData = {
     name: $("#name").val(),
     content: $("#content").val(),
-    minutes: Number($("#minutes").val()),
-    note: $("#note").val(),
     time: serverTimestamp(),
     uid: auth.currentUser ? auth.currentUser.uid : "",
   };
   addDoc(collection(db, "kanji_logs"), postData);
   $("#content").val("");
-  $("#minutes").val("");
-  $("#note").val("");
 }
 
 // send ボタンをクリックしたとき
@@ -95,8 +92,7 @@ function chatElements(messages) {
     elements.push(`
       <li>
         <p class="info">${messages[i].name}（${formatTime(messages[i].time)}）</p>
-        <p>${messages[i].content}（${messages[i].minutes}分）</p>
-        <p>${messages[i].note}</p>
+        <p>${messages[i].content}</p>
       </li>
     `);
   }
@@ -141,26 +137,34 @@ function showMyKanji() {
   $("#my-kanji").html(items);
 }
 
+// 自分の記録だけを表示する関数
+function showMyRecords() {
+  const user = auth.currentUser;
+  if (!user) {
+    $("#output").html("<li>ログインすると、あなたの記録が表示されます</li>");
+    $("#count").text(0);
+    return;
+  }
+  const myMessages = [];
+  for (let i = 0; i < latestMessages.length; i++) {
+    if (latestMessages[i].uid === user.uid) {
+      myMessages.push(latestMessages[i]);
+    }
+  }
+  $("#output").html(chatElements(myMessages));
+  $("#count").text(myMessages.length);
+}
+
 // 🔽 追加：time の新しい順に並べて取得する
 const q = query(collection(db, "kanji_logs"), orderBy("time", "desc"));
 
 onSnapshot(q, function (querySnapshot) {
   // ① 届いたデータを「配列の中にオブジェクト」の形にする
   const messages = chatDocuments(querySnapshot.docs);
-  console.log(messages);
 
-  // ② 1 件ずつ <li> タグにする
-  const elements = chatElements(messages);
-
-  // ③ 画面に出す
-  $("#output").html(elements);
-
-  // ④ 合計学習時間と件数を表示する
-  $("#total").text(totalMinutes(messages));
-  $("#count").text(messages.length);
-
-  // ⑤ 自分が覚えた漢字を表示する
+  // ② 最新の記録を箱に入れて、自分の分だけ表示する
   latestMessages = messages;
+  showMyRecords();
   showMyKanji();
 });
 
