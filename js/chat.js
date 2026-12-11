@@ -44,6 +44,7 @@ onAuthStateChanged(auth, function (user) {
     $("#login").show();
     $("#logout").hide();
   }
+  showMyKanji();
 });
 
 // データベースとやりとりするための db
@@ -81,6 +82,7 @@ function chatDocuments(docs) {
        minutes: data.minutes,
        note: data.note,
        time: data.time,
+        uid: data.uid,
       });
   }
   return messages;
@@ -110,6 +112,35 @@ function totalMinutes(messages) {
   return total;
 }
 
+// 最新の記録を入れておく箱
+let latestMessages = [];
+
+// 自分が覚えた漢字と回数を表示する関数
+function showMyKanji() {
+  const user = auth.currentUser;
+  if (!user) {
+    $("#my-kanji").html("<li>ログインすると表示されます</li>");
+    return;
+  }
+  const counts = {};
+  for (let i = 0; i < latestMessages.length; i++) {
+    const m = latestMessages[i];
+    if (m.uid === user.uid && m.content.startsWith("漢字「")) {
+      const kanji = m.content.slice(3, 4);
+      if (counts[kanji]) {
+        counts[kanji] = counts[kanji] + 1;
+      } else {
+        counts[kanji] = 1;
+      }
+    }
+  }
+  const items = [];
+  for (const kanji in counts) {
+    items.push(`<li>${kanji}（${counts[kanji]}回）</li>`);
+  }
+  $("#my-kanji").html(items);
+}
+
 // 🔽 追加：time の新しい順に並べて取得する
 const q = query(collection(db, "kanji_logs"), orderBy("time", "desc"));
 
@@ -127,5 +158,9 @@ onSnapshot(q, function (querySnapshot) {
   // ④ 合計学習時間と件数を表示する
   $("#total").text(totalMinutes(messages));
   $("#count").text(messages.length);
+
+  // ⑤ 自分が覚えた漢字を表示する
+  latestMessages = messages;
+  showMyKanji();
 });
 
