@@ -61,3 +61,35 @@ button {
   font-size: 13px;
   color: #646b74;
 }
+
+/* 自分が覚えた漢字：横に並べて折り返す */
+#my-kanji {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#my-kanji li {
+  background: #fff;
+  border: 1px solid #d0d4d9;
+  border-radius: 16px;
+  padding: 4px 12px;
+}
+
+/* 毎日の練習数：高さに上限をつけて、枠の中でスクロール */
+#daily {
+  list-style: none;
+  padding: 0;
+  max-height: 140px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #d0d4d9;
+  border-radius: 8px;
+}
+
+#daily li {
+  padding: 6px 16px;
+  border-bottom: 1px solid #eee;
+}

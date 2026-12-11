@@ -46,6 +46,7 @@ onAuthStateChanged(auth, function (user) {
   }
   showMyKanji();
   showMyRecords();
+  showDaily();
 });
 
 // データベースとやりとりするための db
@@ -155,6 +156,32 @@ function showMyRecords() {
   $("#count").text(myMessages.length);
 }
 
+// 日付ごとに、練習した漢字の数を表示する関数
+function showDaily() {
+  const user = auth.currentUser;
+  if (!user) {
+    $("#daily").html("");
+    return;
+  }
+  const days = {};
+  for (let i = 0; i < latestMessages.length; i++) {
+    const m = latestMessages[i];
+    if (m.uid === user.uid && m.time && m.content.startsWith("漢字「")) {
+      const day = formatTime(m.time).slice(0, 10);
+      if (days[day]) {
+        days[day] = days[day] + 1;
+      } else {
+        days[day] = 1;
+      }
+    }
+  }
+  const items = [];
+  for (const day in days) {
+    items.push(`<li>${day}：${days[day]}個</li>`);
+  }
+  $("#daily").html(items);
+}
+
 // 🔽 追加：time の新しい順に並べて取得する
 const q = query(collection(db, "kanji_logs"), orderBy("time", "desc"));
 
@@ -166,5 +193,6 @@ onSnapshot(q, function (querySnapshot) {
   latestMessages = messages;
   showMyRecords();
   showMyKanji();
+  showDaily();
 });
 
