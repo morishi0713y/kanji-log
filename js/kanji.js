@@ -31,3 +31,8 @@ $("#next").on("click", function () {
       console.log(error);
     });
 });
+
+$("#learned").on("click", function () {
+  const kanji = $("#kanji").text();
+  $("#content").val(`漢字「${kanji}」を覚えた`);
+});

@@ -22,7 +22,7 @@ function sendMessage() {
     note: $("#note").val(),
     time: serverTimestamp(),
   };
-  addDoc(collection(db, "logs"), postData);
+  addDoc(collection(db, "kanji_logs"), postData);
   $("#content").val("");
   $("#minutes").val("");
   $("#note").val("");
@@ -74,7 +74,7 @@ function totalMinutes(messages) {
 }
 
 // 🔽 追加：time の新しい順に並べて取得する
-const q = query(collection(db, "logs"), orderBy("time", "desc"));
+const q = query(collection(db, "kanji_logs"), orderBy("time", "desc"));
 
 onSnapshot(q, function (querySnapshot) {
   // ① 届いたデータを「配列の中にオブジェクト」の形にする
